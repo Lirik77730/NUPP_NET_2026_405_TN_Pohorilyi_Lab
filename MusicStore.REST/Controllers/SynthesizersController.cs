@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MusicStore.Common.Interfaces;
 using MusicStore.Common.Models;
@@ -17,6 +18,7 @@ public class SynthesizersController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<SynthesizerDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IEnumerable<SynthesizerDto>>> GetAll([FromQuery] int? page, [FromQuery] int? amount)
@@ -42,6 +44,7 @@ public class SynthesizersController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(SynthesizerDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SynthesizerDto>> GetById(Guid id)
@@ -56,7 +59,10 @@ public class SynthesizersController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{AppRoles.Manager},{AppRoles.Admin}")]
     [ProducesResponseType(typeof(SynthesizerDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SynthesizerDto>> Create([FromBody] CreateSynthesizerRequest request)
     {
@@ -81,7 +87,10 @@ public class SynthesizersController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{AppRoles.Manager},{AppRoles.Admin}")]
     [ProducesResponseType(typeof(SynthesizerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SynthesizerDto>> Update(Guid id, [FromBody] UpdateSynthesizerRequest request)
@@ -106,7 +115,10 @@ public class SynthesizersController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = AppRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {

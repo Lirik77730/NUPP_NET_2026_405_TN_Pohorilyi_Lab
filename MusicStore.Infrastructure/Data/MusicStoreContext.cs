@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using MusicStore.Infrastructure.Models;
 
 namespace MusicStore.Infrastructure.Data;
 
-public class MusicStoreContext : DbContext
+public class MusicStoreContext : IdentityDbContext<ApplicationUser>
 {
     public DbSet<InstrumentModel> Instruments => Set<InstrumentModel>();
     public DbSet<GuitarModel> Guitars => Set<GuitarModel>();
@@ -37,6 +38,12 @@ public class MusicStoreContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(u => u.FullName).HasMaxLength(150);
+            entity.Property(u => u.PreferredInstrumentType).HasMaxLength(80);
+        });
 
         // Наслідування: Таблиця на тип (Table-per-Type / TPT)
         modelBuilder.Entity<InstrumentModel>(entity =>
