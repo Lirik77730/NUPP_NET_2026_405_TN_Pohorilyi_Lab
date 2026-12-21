@@ -53,4 +53,22 @@ public class Customer : IEntity
     {
         return GetContactCard();
     }
+
+    // статичний метод (фабрика генерації випадкових об'єктів для Лаб №2)
+    public static Customer CreateNew()
+    {
+        string[] firstNames = ["Іван", "Олена", "Максим", "Анна", "Дмитро", "Софія", "Артем", "Марія"];
+        string[] lastNames = ["Петренко", "Коваленко", "Шевченко", "Бондар", "Ткаченко", "Мельник", "Сидоренко", "Погорілий"];
+        string[] domains = ["nupp.edu.ua", "gmail.com", "ukr.net", "outlook.com"];
+
+        Random rng = Random.Shared;
+        string first = firstNames[rng.Next(firstNames.Length)];
+        string last = lastNames[rng.Next(lastNames.Length)];
+        int suffix = rng.Next(100, 9999);
+        string email = $"user{suffix}@{domains[rng.Next(domains.Length)]}";
+        string phone = $"+380{rng.Next(50, 99)}{rng.Next(1000000, 9999999)}";
+        double discount = rng.Next(0, 5) * 5.0;
+
+        return new Customer($"{first} {last}", email, phone, discount);
+    }
 }

@@ -1,148 +1,119 @@
-﻿using System.Text;
-using MusicStore.Common.Extensions;
+﻿using System.Diagnostics;
+using System.Text;
 using MusicStore.Common.Interfaces;
 using MusicStore.Common.Models;
 using MusicStore.Common.Services;
+using MusicStore.ConsoleApp;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-PrintHeader("ЛАБОРАТОРНА РОБОТА №1 — MUSICSTORE (.NET 9 / C#)");
+PrintHeader("ЛАБОРАТОРНА РОБОТА №2 — БАГАТОПОТОКОВІСТЬ, ASYNC, IENUMERABLE, LINQ");
 
-// 1. Статичні поля, конструктори та методи
-PrintSection("1. Статичні поля, конструктори та методи");
-Console.WriteLine($"Валюта магазину (Instrument.StoreCurrency): {Instrument.StoreCurrency}");
-Console.WriteLine($"Ставка ПДВ (Order.TaxRate): {Order.TaxRate:P0}");
-Console.WriteLine($"Перевірка email 'ivan.petrenko@nupp.edu.ua': {Customer.IsValidEmail("ivan.petrenko@nupp.edu.ua")}");
-Console.WriteLine($"Перевірка email 'invalid-email': {Customer.IsValidEmail("invalid-email")}");
+string outputDir = Path.Combine(Path.GetTempPath(), "MusicStore_Lab2_Data");
+string instrumentsFile = Path.Combine(outputDir, "instruments_async.json");
 
-// 2. Створення моделей (конструктори, наслідування, методи, методи розширення)
-PrintSection("2. Моделі (наслідування, методи, методи розширення)");
+ICrudServiceAsync<Instrument> instrumentService = new CrudServiceAsync<Instrument>(instrumentsFile);
 
-var guitar1 = new Guitar("Stratocaster American Vintage", "Fender", 52000m, 1998, 6, "Вільха", true);
-var guitar2 = new Guitar("Les Paul Standard", "Gibson", 68500m, 2023, 6, "Махагоні", true);
-var synth1 = new Synthesizer("Juno-106", "Roland", 74000m, 1984, 61, 6, true);
-var synth2 = new Synthesizer("Minilogue XD", "Korg", 29500m, 2024, 37, 4, true);
+// 1. Паралельне створення понад 1000 об'єктів за допомогою Parallel.For та CreateNew()
+PrintSection("1. Паралельна генерація 1200 об'єктів (Parallel.For + CreateNew + CreateAsync)");
 
-var customer1 = new Customer("Іван Петренко", "ivan.petrenko@nupp.edu.ua", "+380501112233", 5.0);
-var customer2 = new Customer("Олена Коваленко", "olena.kovalenko@gmail.com", "+380672223344", 10.0);
-var order1 = new Order(customer1.Id, guitar1.Price);
+const int totalCount = 1200;
+int createdSuccessCount = 0;
+Stopwatch sw = Stopwatch.StartNew();
 
-Console.WriteLine($"Створено інструментів (Instrument.GetTotalCreatedCount()): {Instrument.GetTotalCreatedCount()}");
-Console.WriteLine();
-
-Instrument[] createdInstruments = [guitar1, guitar2, synth1, synth2];
-foreach (Instrument item in createdInstruments)
+Parallel.For(0, totalCount, i =>
 {
-    Console.WriteLine(item.GetDescription());
-    Console.WriteLine($"  Семпл: {item.PlaySample()}");
-    Console.WriteLine($"  Каталог: {item.ToCatalogLabel()} | Вінтажний: {(item.IsVintage() ? "Так" : "Ні")} | З ПДВ: {Instrument.FormatPrice(item.CalculatePriceWithTax())}");
+    Instrument instrument = (i % 2 == 0)
+        ? Guitar.CreateNew()
+        : Synthesizer.CreateNew();
+
+    bool added = instrumentService.CreateAsync(instrument).GetAwaiter().GetResult();
+    if (added)
+    {
+        Interlocked.Increment(ref createdSuccessCount);
+    }
+});
+
+sw.Stop();
+IEnumerable<Instrument> allInstruments = await instrumentService.ReadAllAsync();
+Console.WriteLine($"Паралельно створено об'єктів: {createdSuccessCount} (у сервісі: {allInstruments.Count()}) за {sw.ElapsedMilliseconds} мс");
+
+// 2. LINQ-аналітика (Min, Max, Average, Where, OrderBy, Aggregate) напряму через IEnumerable<T>
+PrintSection("2. LINQ-статистика (Min, Max, Average) для згенерованої колекції");
+
+decimal minPrice = instrumentService.Min(i => i.Price);
+decimal maxPrice = instrumentService.Max(i => i.Price);
+decimal avgPrice = instrumentService.Average(i => i.Price);
+
+int minYear = instrumentService.Min(i => i.ManufactureYear);
+int maxYear = instrumentService.Max(i => i.ManufactureYear);
+double avgYear = instrumentService.Average(i => i.ManufactureYear);
+
+decimal totalCatalogValue = instrumentService.Aggregate(0m, (acc, item) => acc + item.Price);
+
+Console.WriteLine($"Усі інструменти ({instrumentService.Count()} шт.):");
+Console.WriteLine($"  Ціна:          Min = {Instrument.FormatPrice(minPrice)} | Max = {Instrument.FormatPrice(maxPrice)} | Avg = {Instrument.FormatPrice(avgPrice)}");
+Console.WriteLine($"  Рік випуску:   Min = {minYear} | Max = {maxYear} | Avg = {avgYear:F1}");
+Console.WriteLine($"  Сумарна вартість каталогу (Aggregate): {Instrument.FormatPrice(totalCatalogValue)}");
+
+List<Guitar> guitars = instrumentService.OfType<Guitar>().ToList();
+Console.WriteLine($"\nГітари ({guitars.Count} шт.):");
+Console.WriteLine($"  Ціна:          Min = {Instrument.FormatPrice(guitars.Min(g => g.Price))} | Max = {Instrument.FormatPrice(guitars.Max(g => g.Price))} | Avg = {Instrument.FormatPrice(guitars.Average(g => g.Price))}");
+Console.WriteLine($"  К-ть струн:    Min = {guitars.Min(g => g.StringsCount)} | Max = {guitars.Max(g => g.StringsCount)} | Avg = {guitars.Average(g => g.StringsCount):F2}");
+
+List<Synthesizer> synths = instrumentService.OfType<Synthesizer>().ToList();
+Console.WriteLine($"\nСинтезатори ({synths.Count} шт.):");
+Console.WriteLine($"  Ціна:          Min = {Instrument.FormatPrice(synths.Min(s => s.Price))} | Max = {Instrument.FormatPrice(synths.Max(s => s.Price))} | Avg = {Instrument.FormatPrice(synths.Average(s => s.Price))}");
+Console.WriteLine($"  Клавіші:       Min = {synths.Min(s => s.KeysCount)} | Max = {synths.Max(s => s.KeysCount)} | Avg = {synths.Average(s => s.KeysCount):F1}");
+Console.WriteLine($"  Поліфонія:     Min = {synths.Min(s => s.Polyphony)} | Max = {synths.Max(s => s.Polyphony)} | Avg = {synths.Average(s => s.Polyphony):F1}");
+
+// 3. Пагінація та базові асинхронні CRUD-операції + SaveAsync
+PrintSection("3. Пагінація (ReadAllAsync(page, amount)), CRUD та асинхронне збереження SaveAsync");
+
+IEnumerable<Instrument> page1 = await instrumentService.ReadAllAsync(page: 1, amount: 3);
+Console.WriteLine("Сторінка 1 (по 3 елементи):");
+foreach (Instrument item in page1)
+{
+    Console.WriteLine($"  * {item}");
 }
 
-Console.WriteLine();
-Console.WriteLine(customer1.GetContactCard());
-Console.WriteLine(order1.GetSummary());
-
-// 3. Делегати та події
-PrintSection("3. Делегати та події");
-
-guitar1.PriceChanged += (instrument, oldPrice, newPrice) =>
+IEnumerable<Instrument> page2 = await instrumentService.ReadAllAsync(page: 2, amount: 3);
+Console.WriteLine("\nСторінка 2 (по 3 елементи):");
+foreach (Instrument item in page2)
 {
-    Console.WriteLine($"[ПОДІЯ PriceChanged] {instrument.Brand} {instrument.Name}: {Instrument.FormatPrice(oldPrice)} -> {Instrument.FormatPrice(newPrice)}");
-};
-
-order1.StatusChanged += (order, oldStatus, newStatus) =>
-{
-    Console.WriteLine($"[ПОДІЯ StatusChanged] {order.OrderNumber}: '{oldStatus}' -> '{newStatus}'");
-};
-
-guitar1.ApplyDiscount(15);
-order1.ChangeStatus("Оплачено");
-order1.ChangeStatus("Відправлено");
-
-// 4. Робота Generic CRUD-сервісу
-PrintSection("4. Generic CRUD-сервіс (ICrudService<Instrument> та ICrudService<Customer>)");
-
-ICrudService<Instrument> instrumentService = new CrudService<Instrument>();
-ICrudService<Customer> customerService = new CrudService<Customer>();
-
-// Create
-foreach (Instrument item in createdInstruments)
-{
-    instrumentService.Create(item);
-}
-customerService.Create(customer1);
-customerService.Create(customer2);
-Console.WriteLine("Create: додано 4 інструменти та 2 клієнти.");
-
-// ReadAll
-Console.WriteLine("\nReadAll (інструменти):");
-PrintItems(instrumentService.ReadAll());
-
-Console.WriteLine("\nReadAll (клієнти):");
-PrintItems(customerService.ReadAll());
-
-// Read(id)
-Console.WriteLine($"\nRead(id) — пошук інструмента {synth1.Id}:");
-Instrument foundSynth = instrumentService.Read(synth1.Id);
-Console.WriteLine($"  Знайдено: {foundSynth}");
-
-// Update
-Console.WriteLine($"\nUpdate — зміна ціни {synth2.Brand} {synth2.Name} на {Instrument.FormatPrice(27900m)}:");
-synth2.Price = 27900m;
-instrumentService.Update(synth2);
-Console.WriteLine($"  Після Update: {instrumentService.Read(synth2.Id)}");
-
-// Remove
-Console.WriteLine($"\nRemove — видалення {guitar2.Brand} {guitar2.Name}:");
-instrumentService.Remove(guitar2);
-Instrument? removedCheck = instrumentService.Read(guitar2.Id);
-Console.WriteLine(removedCheck is null
-    ? "  Об'єкт успішно видалено (Read повернув null)."
-    : $"  Помилка: об'єкт усе ще присутній: {removedCheck}");
-
-Console.WriteLine("\nReadAll після Remove (залишилося інструментів: " + instrumentService.ReadAll().Count() + "):");
-PrintItems(instrumentService.ReadAll());
-
-// 5. Додаткове завдання — Save та Load (JSON-серіалізація)
-PrintSection("5. Додаткове завдання: Save та Load (JSON-серіалізація)");
-
-string dataDir = Path.Combine(Path.GetTempPath(), "MusicStore_Lab1_Data");
-string instrumentsFile = Path.Combine(dataDir, "instruments.json");
-string customersFile = Path.Combine(dataDir, "customers.json");
-
-instrumentService.Save(instrumentsFile);
-customerService.Save(customersFile);
-
-Console.WriteLine($"Збережено інструменти у файл: {instrumentsFile}");
-Console.WriteLine($"Збережено клієнтів у файл:    {customersFile}");
-
-Console.WriteLine("\nФрагмент instruments.json (перші 22 рядки):");
-string[] previewLines = File.ReadAllLines(instrumentsFile, Encoding.UTF8).Take(22).ToArray();
-foreach (string line in previewLines)
-{
-    Console.WriteLine("  " + line);
+    Console.WriteLine($"  * {item}");
 }
 
-ICrudService<Instrument> restoredInstruments = new CrudService<Instrument>();
-ICrudService<Customer> restoredCustomers = new CrudService<Customer>();
+Instrument firstItem = page1.First();
+decimal oldPrice = firstItem.Price;
+firstItem.Price = 99999.99m;
+bool updated = await instrumentService.UpdateAsync(firstItem);
+Instrument readBack = await instrumentService.ReadAsync(firstItem.Id);
+Console.WriteLine($"\nUpdateAsync: {updated} | Ціна змінена з {Instrument.FormatPrice(oldPrice)} на {Instrument.FormatPrice(readBack.Price)}");
 
-restoredInstruments.Load(instrumentsFile);
-restoredCustomers.Load(customersFile);
+Instrument extraCustomerCheck = Guitar.CreateNew();
+await instrumentService.CreateAsync(extraCustomerCheck);
+bool removed = await instrumentService.RemoveAsync(extraCustomerCheck);
+Console.WriteLine($"CreateAsync + RemoveAsync тимчасового елемента: видалено = {removed}");
 
-Console.WriteLine("\nВідновлені інструменти (restoredInstruments.ReadAll()):");
-foreach (Instrument item in restoredInstruments.ReadAll())
-{
-    Console.WriteLine($"  ({item.GetType().Name}) {item}");
-}
+bool saved = await instrumentService.SaveAsync();
+FileInfo fileInfo = new(instrumentsFile);
+Console.WriteLine($"\nSaveAsync(): {saved}");
+Console.WriteLine($"Файл збережено: {instrumentsFile} ({fileInfo.Length:N0} байт)");
 
-Console.WriteLine("\nВідновлені клієнти (restoredCustomers.ReadAll()):");
-PrintItems(restoredCustomers.ReadAll());
+var reloadedService = new CrudServiceAsync<Instrument>(instrumentsFile);
+bool loaded = await reloadedService.LoadAsync();
+Console.WriteLine($"Перевірка LoadAsync(): {loaded} | Відновлено об'єктів: {reloadedService.Count()}");
 
-PrintHeader("ДЕМОНСТРАЦІЮ УСПІШНО ЗАВЕРШЕНО");
+// 4. Примітиви синхронізації
+PrintSection("4. Приклади використання примітивів синхронізації");
+await SynchronizationDemo.RunAllAsync();
+
+PrintHeader("ДЕМОНСТРАЦІЮ ЛАБОРАТОРНОЇ РОБОТИ №2 ЗАВЕРШЕНО");
 
 static void PrintHeader(string title)
 {
-    string line = new string('=', 74);
+    string line = new string('=', 78);
     Console.WriteLine(line);
     Console.WriteLine($"  {title}");
     Console.WriteLine(line);
@@ -152,12 +123,4 @@ static void PrintSection(string title)
 {
     Console.WriteLine();
     Console.WriteLine($"--- {title} ---");
-}
-
-static void PrintItems<T>(IEnumerable<T> items)
-{
-    foreach (T item in items)
-    {
-        Console.WriteLine($"  * {item}");
-    }
 }
