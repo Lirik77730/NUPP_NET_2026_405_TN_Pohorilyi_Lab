@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "Панель керування";
+}
+
+<div class="py-3">
+    <h1 class="display-6 fw-bold mb-2">MusicStore &mdash; ASP.NET Core MVC</h1>
+    <p class="text-muted mb-4">Додаткове завдання до Лабораторної роботи №4: вебзастосунок на базі <code>MusicStoreContext</code> та моделей БД із Лаб №3.</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Гітари (Guitars)</h6>
+                    <div class="display-6 fw-bold text-primary">@ViewBag.GuitarsCount</div>
+                    <a class="btn btn-sm btn-outline-primary mt-2" asp-controller="Guitars" asp-action="Index">Керувати</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Синтезатори (Synthesizers)</h6>
+                    <div class="display-6 fw-bold text-info">@ViewBag.SynthesizersCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Клієнти (Customers)</h6>
+                    <div class="display-6 fw-bold text-success">@ViewBag.CustomersCount</div>
+                    <a class="btn btn-sm btn-outline-success mt-2" asp-controller="Customers" asp-action="Index">Керувати</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-secondary h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Замовлення (Orders)</h6>
+                    <div class="display-6 fw-bold text-secondary">@ViewBag.OrdersCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

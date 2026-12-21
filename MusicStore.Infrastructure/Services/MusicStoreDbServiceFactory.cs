@@ -19,6 +19,88 @@ public static class MusicStoreDbServiceFactory
             applyUpdate: ApplyInstrumentUpdate);
     }
 
+    public static DbCrudServiceAsync<Guitar, GuitarModel> CreateGuitarService(
+        MusicStoreContext context,
+        IRepository<GuitarModel> repository)
+    {
+        return new DbCrudServiceAsync<Guitar, GuitarModel>(
+            repository,
+            context,
+            toModel: g => new GuitarModel
+            {
+                ExternalId = g.Id,
+                Name = g.Name,
+                Brand = g.Brand,
+                Price = g.Price,
+                ManufactureYear = g.ManufactureYear,
+                StringsCount = g.StringsCount,
+                BodyMaterial = g.BodyMaterial,
+                IsElectric = g.IsElectric
+            },
+            toDomain: m => new Guitar
+            {
+                Id = m.ExternalId,
+                Name = m.Name,
+                Brand = m.Brand,
+                Price = m.Price,
+                ManufactureYear = m.ManufactureYear,
+                StringsCount = m.StringsCount,
+                BodyMaterial = m.BodyMaterial,
+                IsElectric = m.IsElectric
+            },
+            applyUpdate: (m, g) =>
+            {
+                m.Name = g.Name;
+                m.Brand = g.Brand;
+                m.Price = g.Price;
+                m.ManufactureYear = g.ManufactureYear;
+                m.StringsCount = g.StringsCount;
+                m.BodyMaterial = g.BodyMaterial;
+                m.IsElectric = g.IsElectric;
+            });
+    }
+
+    public static DbCrudServiceAsync<Synthesizer, SynthesizerModel> CreateSynthesizerService(
+        MusicStoreContext context,
+        IRepository<SynthesizerModel> repository)
+    {
+        return new DbCrudServiceAsync<Synthesizer, SynthesizerModel>(
+            repository,
+            context,
+            toModel: s => new SynthesizerModel
+            {
+                ExternalId = s.Id,
+                Name = s.Name,
+                Brand = s.Brand,
+                Price = s.Price,
+                ManufactureYear = s.ManufactureYear,
+                KeysCount = s.KeysCount,
+                Polyphony = s.Polyphony,
+                HasMidi = s.HasMidi
+            },
+            toDomain: m => new Synthesizer
+            {
+                Id = m.ExternalId,
+                Name = m.Name,
+                Brand = m.Brand,
+                Price = m.Price,
+                ManufactureYear = m.ManufactureYear,
+                KeysCount = m.KeysCount,
+                Polyphony = m.Polyphony,
+                HasMidi = m.HasMidi
+            },
+            applyUpdate: (m, s) =>
+            {
+                m.Name = s.Name;
+                m.Brand = s.Brand;
+                m.Price = s.Price;
+                m.ManufactureYear = s.ManufactureYear;
+                m.KeysCount = s.KeysCount;
+                m.Polyphony = s.Polyphony;
+                m.HasMidi = s.HasMidi;
+            });
+    }
+
     public static DbCrudServiceAsync<Customer, CustomerModel> CreateCustomerService(
         MusicStoreContext context,
         IRepository<CustomerModel> repository)

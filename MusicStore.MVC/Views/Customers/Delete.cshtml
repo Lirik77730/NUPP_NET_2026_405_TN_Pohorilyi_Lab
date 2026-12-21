@@ -1,0 +1,12 @@
+@model MusicStore.Infrastructure.Models.CustomerModel
+@{
+    ViewData["Title"] = "Видалити клієнта";
+}
+
+<h2>Видалити клієнта?</h2>
+<p class="text-danger">Ви впевнені, що хочете видалити <strong>@Model.FullName</strong> (@Model.Email)?</p>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Видалити</button>
+    <a class="btn btn-secondary" asp-action="Index">Скасувати</a>
+</form>

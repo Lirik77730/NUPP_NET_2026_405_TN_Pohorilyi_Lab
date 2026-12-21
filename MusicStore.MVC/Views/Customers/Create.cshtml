@@ -1,0 +1,27 @@
+@model MusicStore.Infrastructure.Models.CustomerModel
+@{
+    ViewData["Title"] = "Додати клієнта";
+}
+
+<h2>Додати клієнта</h2>
+<hr />
+<form asp-action="Create" method="post" class="col-md-6">
+    <div class="mb-2">
+        <label asp-for="FullName" class="form-label">ПІБ</label>
+        <input asp-for="FullName" class="form-control" required />
+    </div>
+    <div class="mb-2">
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" type="email" class="form-control" required />
+    </div>
+    <div class="mb-2">
+        <label asp-for="Phone" class="form-label">Телефон</label>
+        <input asp-for="Phone" class="form-control" required />
+    </div>
+    <div class="mb-3">
+        <label asp-for="DiscountPercent" class="form-label">Знижка (%)</label>
+        <input asp-for="DiscountPercent" type="number" step="0.5" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-success">Зберегти</button>
+    <a class="btn btn-secondary" asp-action="Index">Скасувати</a>
+</form>

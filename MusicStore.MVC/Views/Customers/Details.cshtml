@@ -1,0 +1,34 @@
+@model MusicStore.Infrastructure.Models.CustomerModel
+@{
+    ViewData["Title"] = "Деталі клієнта";
+}
+
+<h2>@Model.FullName</h2>
+<hr />
+<dl class="row">
+    <dt class="col-sm-3">ID / ExternalId</dt>
+    <dd class="col-sm-9">@Model.Id / <code>@Model.ExternalId</code></dd>
+    <dt class="col-sm-3">Email</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">Телефон</dt>
+    <dd class="col-sm-9">@Model.Phone</dd>
+    <dt class="col-sm-3">Знижка</dt>
+    <dd class="col-sm-9">@Model.DiscountPercent%</dd>
+    @if (Model.Profile is not null)
+    {
+        <dt class="col-sm-3">Профіль (1:1)</dt>
+        <dd class="col-sm-9">@Model.Profile.LoyaltyCardNumber | @Model.Profile.PreferredGenre | @Model.Profile.ShippingAddress</dd>
+    }
+</dl>
+@if (Model.Orders.Any())
+{
+    <h5>Замовлення (1:N):</h5>
+    <ul>
+        @foreach (var o in Model.Orders)
+        {
+            <li><strong>@o.OrderNumber</strong> — @o.Status (@o.TotalAmount.ToString("N2") UAH)</li>
+        }
+    </ul>
+}
+<a class="btn btn-warning" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
+<a class="btn btn-secondary" asp-action="Index">Назад</a>
