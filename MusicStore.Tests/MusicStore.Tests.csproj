@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MusicStore.Common\MusicStore.Common.csproj" />
+    <ProjectReference Include="..\MusicStore.Infrastructure\MusicStore.Infrastructure.csproj" />
+    <ProjectReference Include="..\MusicStore.Nosql\MusicStore.Nosql.csproj" />
   </ItemGroup>
 
 </Project>
