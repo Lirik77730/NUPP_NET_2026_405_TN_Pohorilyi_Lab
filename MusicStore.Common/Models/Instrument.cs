@@ -36,7 +36,7 @@ public abstract class Instrument : IEntity
     // конструктор
     protected Instrument()
     {
-        TotalCreatedCount++;
+        Interlocked.Increment(ref TotalCreatedCount);
     }
 
     // конструктор

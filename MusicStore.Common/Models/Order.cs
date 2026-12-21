@@ -67,13 +67,26 @@ public class Order : IEntity
     // статичний метод
     public static string GenerateOrderNumber()
     {
-        _orderSequence++;
-        return $"ORD-{DateTime.Now:yyyy}-{_orderSequence}";
+        int nextNumber = Interlocked.Increment(ref _orderSequence);
+        return $"ORD-{DateTime.Now:yyyy}-{nextNumber}";
     }
 
     // метод
     public override string ToString()
     {
         return GetSummary();
+    }
+
+    // статичний метод (фабрика генерації випадкових об'єктів для Лаб №2)
+    public static Order CreateNew()
+    {
+        string[] statuses = ["Нове", "Оплачено", "В обробці", "Відправлено", "Доставлено"];
+        Random rng = Random.Shared;
+        decimal amount = Math.Round((decimal)(rng.NextDouble() * 145_000 + 5_000), 2);
+        var order = new Order(Guid.NewGuid(), amount)
+        {
+            Status = statuses[rng.Next(statuses.Length)]
+        };
+        return order;
     }
 }
