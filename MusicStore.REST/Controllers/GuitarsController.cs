@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MusicStore.Common.Interfaces;
 using MusicStore.Common.Models;
@@ -17,6 +18,7 @@ public class GuitarsController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<GuitarDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IEnumerable<GuitarDto>>> GetAll([FromQuery] int? page, [FromQuery] int? amount)
@@ -42,6 +44,7 @@ public class GuitarsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(GuitarDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GuitarDto>> GetById(Guid id)
@@ -56,7 +59,10 @@ public class GuitarsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{AppRoles.Manager},{AppRoles.Admin}")]
     [ProducesResponseType(typeof(GuitarDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<GuitarDto>> Create([FromBody] CreateGuitarRequest request)
     {
@@ -81,7 +87,10 @@ public class GuitarsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{AppRoles.Manager},{AppRoles.Admin}")]
     [ProducesResponseType(typeof(GuitarDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<GuitarDto>> Update(Guid id, [FromBody] UpdateGuitarRequest request)
@@ -106,7 +115,10 @@ public class GuitarsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = AppRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {
